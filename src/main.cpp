@@ -1,153 +1,167 @@
 #include "../include/CampusGraph.h"
+#include "../include/DepartmentTree.h"
+#include "../include/HashTable.h"
 
-using namespace std;
+#include <cerrno>
+#include <cstdlib>
+#include <cctype>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <sys/stat.h>
+
+namespace {
+std::string trim(const std::string& value) {
+    std::string::size_type first = 0;
+    while (first < value.size() &&
+           std::isspace(static_cast<unsigned char>(value[first]))) ++first;
+    std::string::size_type last = value.size();
+    while (last > first &&
+           std::isspace(static_cast<unsigned char>(value[last - 1]))) --last;
+    return value.substr(first, last - first);
+}
+
+bool directoryExists(const std::string& path) {
+    struct stat information;
+    return stat(path.c_str(), &information) == 0 &&
+           S_ISDIR(information.st_mode);
+}
+
+bool readChoice(int& choice) {
+    std::string line;
+    if (!std::getline(std::cin, line)) return false;
+    line = trim(line);
+    if (line.empty()) return false;
+    std::stringstream stream(line);
+    if (!(stream >> choice)) return false;
+    std::string extra;
+    return !(stream >> extra);
+}
+
+std::string joinPath(const std::string& directory,
+                     const std::string& filename) {
+    if (directory.empty()) return filename;
+    if (directory[directory.size() - 1] == '/' ||
+        directory[directory.size() - 1] == '\\') {
+        return directory + filename;
+    }
+    return directory + "/" + filename;
+}
+}
 
 int main(int argc, char* argv[]) {
-	
-	// Process custom data path
-	string dataPath;
-	if (argc > 1) {
-		dataPath = argv[1];
-		cout << "Using custom data path \"" << dataPath << "\"" << endl;
-	}
-	else {
-		dataPath = "../data/";
-	}
-	
-	CampusGraph campusGraph(dataPath);
-	
-	// Menu
-	int choice;
-	bool menuActive = true;
-	while (menuActive) {
-		
-		// Display options
-		cout << "1. View all facilities" << endl;
-		cout << "2. Search facility by ID" << endl;
-		cout << "3. Search facility by name" << endl;
-		cout << "4. Search facility by category" << endl;
-		cout << "5. View campus graph" << endl;
-		cout << "6. Display graph counts and degrees" << endl;
-		cout << "7. Find reachable buildings (BFS)" << endl;
-		cout << "8. Find shortest path (BFS)" << endl;
-		cout << "9. Add department" << endl;
-		cout << "10. Search department" << endl;
-		cout << "11. Display department hierarchy" << endl;
-		cout << "12. Preorder traversal" << endl;
-		cout << "13. Postorder traversal" << endl;
-		cout << "14. Level-order traversal" << endl;
-		cout << "15. Department statistics" << endl;
-		cout << "16. Facility category report" << endl;
-		cout << "17. Graph connectivity report" << endl;
-		cout << "18. Exit" << endl;
-		
-		// Get choice
-		cout << "\nEnter option(1-18): ";
-		cin >> choice;
-		while (choice < 1 || choice > 18) {
-			cout << "\nInvalid input.\nEnter option(1-18): ";
-			cin >> choice;
-		}
-		cout << endl;
-		
-		// Variables used in cases
-		string name;
-		Building* building = nullptr;
-		Building* building2 = nullptr;
-		
-		// Process choice
-		switch (choice) {
-			case 1:
-				// View all facilities
-				break;
-			case 2:
-				// Search facility by ID
-				break;
-			case 3:
-				// Search facility by name
-				break;
-			case 4:
-				// Search facility by category
-				break;
-			case 5:
-				// View campus graph
-				campusGraph.DisplayAdjacencyList();
-				break;
-			case 6:
-				// Display graph counts and degrees
-				campusGraph.ViewGraphStats();
-				break;
-			case 7:
-				// Find reachable buildings (BFS)
-				cout << "Enter start building: ";
-				cin.ignore();
-				getline(cin, name);
-				building = campusGraph.GetBuildingByName(name);
-				if (building == nullptr) {
-					// Invalid building, return to menu 
-					cout << "\nInvalid building name.\n" << endl;
-					break;
-				}
-				campusGraph.GetReachableBuildings(building);
-				break;
-			case 8:
-				// Find shortest path (BFS)
-				cout << "Enter start building: ";
-				cin.ignore();
-				getline(cin, name);
-				building = campusGraph.GetBuildingByName(name);
-				if (building == nullptr) {
-					// Invalid building, return to menu 
-					cout << "\nInvalid building name.\n" << endl;
-					break;
-				}
-				cout << "Enter destination building: ";
-				getline(cin, name);
-				building2 = campusGraph.GetBuildingByName(name);
-				if (building2 == nullptr) {
-					// Invalid building, return to menu 
-					cout << "\nInvalid building name.\n" << endl;
-					break;
-				}
-				campusGraph.GetShortestPath(building, building2);
-				break;
-			case 9:
-				// Add department
-				break;
-			case 10:
-				// Search department
-				break;
-			case 11:
-				// Display department hierarchy*
-				break;
-			case 12:
-				// Preorder traversal**
-				break;
-			case 13:
-				// Postorder traversal
-				break;
-			case 14:
-				// Level-order traversal
-				break;
-			case 15:
-				// Department statistics
-				break;
-			case 16:
-				// Facility category report
-				break;
-			case 17:
-				// Graph connectivity report
-				break;
-			case 18:
-				// Exit
-				menuActive = false;
-				break;
-			default:
-				// Default case
-				cout << "Main.cpp switch case invalid case." << endl;
-		}
-		
-	}
-	
-	return 0;
+    std::string dataDirectory = "data";
+    for (int i = 1; i < argc; ++i) {
+        std::string argument = argv[i];
+        if ((argument == "-d" || argument == "--datadir") && i + 1 < argc) {
+            dataDirectory = argv[++i];
+        }
+    }
+    if (!directoryExists(dataDirectory) && directoryExists("../data")) {
+        dataDirectory = "../data";
+    }
+    std::cout << "Using data directory: " << dataDirectory << std::endl;
+
+    CampusGraph campusGraph;
+    campusGraph.loadFromFiles(dataDirectory);
+
+    HashTable facilities;
+    facilities.loadFromFile(joinPath(dataDirectory, "facilities.txt"),
+                            campusGraph.getBuildingNames());
+
+    DepartmentTree departments;
+    departments.LoadFromFile(joinPath(dataDirectory, "departments.txt"));
+
+    bool running = true;
+    while (running) {
+        std::cout << "\n=== Smart Campus Navigation ===" << std::endl;
+        std::cout << "1. View all facilities" << std::endl;
+        std::cout << "2. Search facility by ID" << std::endl;
+        std::cout << "3. View campus graph" << std::endl;
+        std::cout << "4. Display graph counts and degrees" << std::endl;
+        std::cout << "5. Find reachable buildings with BFS" << std::endl;
+        std::cout << "6. Add department" << std::endl;
+        std::cout << "7. Search department" << std::endl;
+        std::cout << "8. Display department hierarchy" << std::endl;
+        std::cout << "9. Run preorder traversal" << std::endl;
+        std::cout << "10. Exit" << std::endl;
+        std::cout << "Enter option (1-10): ";
+
+        int choice = 0;
+        if (!readChoice(choice)) {
+            std::cout << "Invalid input. Enter a number from 1 to 10." << std::endl;
+            continue;
+        }
+        if (choice < 1 || choice > 10) {
+            std::cout << "Invalid input. Enter a number from 1 to 10." << std::endl;
+            continue;
+        }
+
+        if (choice == 1) {
+            facilities.displayAll();
+        } else if (choice == 2) {
+            std::cout << "Enter facility ID: ";
+            std::string id;
+            std::getline(std::cin, id);
+            Facility result;
+            if (facilities.search(trim(id), result)) {
+                result.display();
+            } else {
+                std::cout << "Facility not found." << std::endl;
+            }
+        } else if (choice == 3) {
+            campusGraph.DisplayAdjacencyList();
+        } else if (choice == 4) {
+            campusGraph.ViewGraphStats();
+        } else if (choice == 5) {
+            std::cout << "Enter start building: ";
+            std::string name;
+            std::getline(std::cin, name);
+            Building* start = campusGraph.GetBuildingByName(trim(name));
+            if (start == nullptr) {
+                std::cout << "Building not found." << std::endl;
+            } else {
+                campusGraph.GetReachableBuildings(start);
+            }
+        } else if (choice == 6) {
+            std::cout << "Enter department name: ";
+            std::string name;
+            std::getline(std::cin, name);
+            std::string parentName;
+            if (!departments.IsEmpty()) {
+                std::cout << "Enter parent department: ";
+                std::getline(std::cin, parentName);
+            }
+            std::string error;
+            if (departments.AddDepartment(name, parentName, error)) {
+                std::cout << "Department added." << std::endl;
+            } else {
+                std::cout << "Unable to add department: " << error << std::endl;
+            }
+        } else if (choice == 7) {
+            std::cout << "Enter department name: ";
+            std::string name;
+            std::getline(std::cin, name);
+            std::string departmentName;
+            std::string parentName;
+            int childCount = 0;
+            int depth = 0;
+            if (departments.SearchDepartment(trim(name), departmentName,
+                                              parentName, childCount, depth)) {
+                std::cout << "Department: " << departmentName << std::endl;
+                std::cout << "Parent: " << parentName << std::endl;
+                std::cout << "Child count: " << childCount << std::endl;
+                std::cout << "Depth: " << depth << std::endl;
+            } else {
+                std::cout << "Department not found." << std::endl;
+            }
+        } else if (choice == 8) {
+            departments.DisplayHierarchy();
+        } else if (choice == 9) {
+            departments.DisplayPreorder();
+        } else if (choice == 10) {
+            running = false;
+        }
+    }
+    return 0;
 }

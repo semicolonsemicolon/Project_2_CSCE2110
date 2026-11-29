@@ -1,285 +1,234 @@
 #include "../include/CampusGraph.h"
 
+#include <cctype>
+#include <fstream>
+#include <iostream>
+#include <queue>
+
 using namespace std;
 
-// ----- Building -----
-// Constructors
-Building::Building() {
-	this->name = "";
+Building::Building(const std::string& buildingName) : name(buildingName) {}
+
+std::string Building::GetName() const { return name; }
+
+const std::vector<Building*>& Building::GetAdjacent() const { return adjacent; }
+
+void Building::AddAdjacent(Building* building) { adjacent.push_back(building); }
+
+CampusGraph::CampusGraph() : connectionCount(0) {}
+
+CampusGraph::~CampusGraph() {
+    for (Building* building : buildings) delete building;
 }
 
-Building::Building(string name) {
-	this->name = name;
+std::string CampusGraph::trim(const std::string& value) {
+    std::string::size_type first = 0;
+    while (first < value.size() &&
+           std::isspace(static_cast<unsigned char>(value[first]))) ++first;
+    std::string::size_type last = value.size();
+    while (last > first &&
+           std::isspace(static_cast<unsigned char>(value[last - 1]))) --last;
+    return value.substr(first, last - first);
 }
 
-// Get
-string Building::GetName() {
-	return name;
-}
-vector<Building*> Building::GetAdjacent() {
-	return adjacent;
-}
-
-// Set
-void Building::SetName(string name) {
-	this->name = name;
-}
-void Building::AddAdjacent(Building* building) {
-	adjacent.push_back(building);
+std::string CampusGraph::lower(const std::string& value) {
+    std::string result = value;
+    for (char& character : result) {
+        character = static_cast<char>(std::tolower(
+            static_cast<unsigned char>(character)));
+    }
+    return result;
 }
 
-// ----- CampusGraph -----
-// Constructor
-CampusGraph::CampusGraph(string dataPath) {
-	
-	// Load buildings file data
-	ifstream fin;
-	fin.open(dataPath + "buildings.txt");
-	if (!fin.is_open()) {
-		cout << "Failed to open \"" << dataPath << "\"" << endl;
-	}
-	
-	// Read buildings line by line
-	string inLine;
-	while (!fin.eof()) {
-		getline(fin, inLine);
-		// Ignore comments an blank lines
-		if (inLine[0] != '#' && inLine != "") {
-			// Ensure name is unused
-			if (GetBuildingByName(inLine) == nullptr) {
-				// Add to vector
-				Building* building = new Building(inLine);
-				buildings.push_back(building);
-			}
-		}
-	}
-	
-	fin.close();
-	
-	// Load connections file data
-	fin.open(dataPath + "connections.txt");
-	if (!fin.is_open()) {
-		cout << "Failed to open connections.txt." << endl;
-	}
-	
-	// Read connections line by line
-	connectionCount = 0;
-	string bnameA, bnameB;
-	Building* buildingA;
-	Building* buildingB;
-	buildingA = nullptr;
-	buildingB = nullptr;
-	getline(fin, inLine);
-	while (!fin.eof()) {
-		// Ignore comments and blank lines
-		if (inLine[0] != '#' && inLine != "") {
-			// Split by bar
-			stringstream ss(inLine);
-			getline(ss, bnameA, '|');
-			getline(ss, bnameB);
-			// Find building objects
-			buildingA = GetBuildingByName(bnameA);
-			buildingB = GetBuildingByName(bnameB);
-			// Ensure both buildings found
-			if (buildingA != nullptr && buildingB != nullptr) {
-				// Check if self connection
-				if (buildingA != buildingB) {
-					// Check if connection exists already
-					bool copy = false;
-					for (int i = 0; i < buildingA->GetAdjacent().size(); i++) {
-						if (buildingA->GetAdjacent()[i] == buildingB) {
-							copy = true;
-							break;
-						}
-					}
-					if (!copy) {
-						connectionCount++;
-						buildingA->AddAdjacent(buildingB);
-						buildingB->AddAdjacent(buildingA);
-					}
-				}
-			}
-		}
-		getline(fin, inLine);
-	}
-	
-};
+void CampusGraph::loadFromFiles(const std::string& dataPath) {
+    std::string buildingsFile = dataPath + "/buildings.txt";
+    std::ifstream input(buildingsFile.c_str());
+    std::size_t accepted = 0;
+    std::size_t rejected = 0;
+    if (!input.is_open()) {
+        std::cout << "Error: unable to open " << buildingsFile << "." << std::endl;
+        std::cout << "Load summary: " << buildingsFile
+                  << ": 0 accepted, 0 rejected" << std::endl;
+    } else {
+        std::string line;
+        std::size_t lineNumber = 0;
+        while (std::getline(input, line)) {
+            ++lineNumber;
+            std::string name = trim(line);
+            if (name.empty() || name[0] == '#') continue;
+            if (GetBuildingByName(name) != nullptr) {
+                ++rejected;
+                std::cout << "Warning: " << buildingsFile << " line "
+                          << lineNumber << ": duplicate building name." << std::endl;
+            } else {
+                buildings.push_back(new Building(name));
+                ++accepted;
+            }
+        }
+        input.close();
+        std::cout << "Load summary: " << buildingsFile << ": " << accepted
+                  << " accepted, " << rejected << " rejected" << std::endl;
+    }
 
-// Get building pointer using building name
-Building* CampusGraph::GetBuildingByName(string name) {
-	// Check each existing building
-	for (int i = 0; i < buildings.size(); i++) {
-		// Length equality check
-		if (buildings[i]->GetName().length() == name.length()) {
-			// String comparison with no case sense
-			bool copy = true;
-			for (int j = 0; j < buildings[i]->GetName().length(); j++) {
-				if (tolower(buildings[i]->GetName()[j]) != tolower(name[j])) {
-					copy = false;
-					break;
-				}
-			}
-			if (copy) return buildings[i];
-		}
-	}
-	// No copy found
-	return nullptr;
+    std::string connectionsFile = dataPath + "/connections.txt";
+    input.open(connectionsFile.c_str());
+    accepted = 0;
+    rejected = 0;
+    if (!input.is_open()) {
+        std::cout << "Error: unable to open " << connectionsFile << "." << std::endl;
+        std::cout << "Load summary: " << connectionsFile
+                  << ": 0 accepted, 0 rejected" << std::endl;
+    } else {
+        std::string line;
+        std::size_t lineNumber = 0;
+        while (std::getline(input, line)) {
+            ++lineNumber;
+            std::string record = trim(line);
+            if (record.empty() || record[0] == '#') continue;
+            std::string::size_type separator = record.find('|');
+            bool validFormat = separator != std::string::npos &&
+                record.find('|', separator + 1) == std::string::npos;
+            if (!validFormat) {
+                ++rejected;
+                std::cout << "Warning: " << connectionsFile << " line "
+                          << lineNumber << ": malformed connection record." << std::endl;
+                continue;
+            }
+            std::string first = record.substr(0, separator);
+            std::string second = record.substr(separator + 1);
+            first = trim(first);
+            second = trim(second);
+            Building* buildingA = GetBuildingByName(first);
+            Building* buildingB = GetBuildingByName(second);
+            if (buildingA == nullptr || buildingB == nullptr) {
+                ++rejected;
+                std::cout << "Warning: " << connectionsFile << " line "
+                          << lineNumber << ": unknown building reference." << std::endl;
+            } else if (buildingA == buildingB) {
+                ++rejected;
+                std::cout << "Warning: " << connectionsFile << " line "
+                          << lineNumber << ": self connection." << std::endl;
+            } else {
+                bool duplicate = false;
+                for (Building* neighbor : buildingA->GetAdjacent()) {
+                    if (neighbor == buildingB) duplicate = true;
+                }
+                if (duplicate) {
+                    ++rejected;
+                    std::cout << "Warning: " << connectionsFile << " line "
+                              << lineNumber << ": duplicate connection." << std::endl;
+                } else {
+                    buildingA->AddAdjacent(buildingB);
+                    buildingB->AddAdjacent(buildingA);
+                    ++connectionCount;
+                    ++accepted;
+                }
+            }
+        }
+        input.close();
+        std::cout << "Load summary: " << connectionsFile << ": " << accepted
+                  << " accepted, " << rejected << " rejected" << std::endl;
+    }
 }
 
-// Display adjacency list of graph 
-void CampusGraph::DisplayAdjacencyList() {
-	// Section header
-	cout << "--------------- Adjacency List ---------------" << endl;
-	// Check if buildings exist
-	if (buildings.size() > 0) {
-		// Display each building
-		for (int i = 0; i < buildings.size(); i++) {
-			cout << buildings[i]->GetName() << ':' << endl;
-			// Check if adjacent exists
-			if (buildings[i]->GetAdjacent().size() > 0) {
-				// Display adjacency
-				for (int j = 0; j < buildings[i]->GetAdjacent().size(); j++) {
-					cout << "\t" << buildings[i]->GetAdjacent()[j]->GetName();
-					if (j == buildings[i]->GetAdjacent().size()-1) {
-						cout << "\n" << endl;
-					}
-					else {
-						cout << ',' << endl;
-					}
-				}
-			}
-			else {
-				// No adjacency
-				cout << "\t(no connections)\n" << endl;
-			}
-		}
-	}
-	else {
-		// No buildings exist
-		cout << "No buildings exist." << endl;
-	}
-	cout << "----------------------------------------------" << endl;
+std::vector<std::string> CampusGraph::getBuildingNames() const {
+    std::vector<std::string> names;
+    for (Building* building : buildings) names.push_back(building->GetName());
+    return names;
 }
 
-void CampusGraph::ViewGraphStats() {
-	// Find longest building name
-	int nameLen = 0;
-	for (int i = 0; i < buildings.size(); i++) {
-		if (buildings[i]->GetName().length() > nameLen) {
-			nameLen = buildings[i]->GetName().length();
-		}
-	}
-	// Section header
-	cout << "--------------- Graph counts and degrees ---------------\n" << endl;
-	// Table header
-	cout << left << setw(nameLen+1) << "Building" << "| Degree" << endl;
-	for (int i = 0; i < nameLen+9; i++) {
-		cout << '-';
-	}
-	cout << endl;
-	// Display each building and degree
-	for (int i = 0; i < buildings.size(); i++) {
-		cout << setw(nameLen+1) << buildings[i]->GetName() << "| ";
-		cout << buildings[i]->GetAdjacent().size() << endl;
-	}
-	for (int i = 0; i < nameLen+9; i++) {
-		cout << '-';
-	}
-	// Building and connection count
-	cout << "\nTotal buildings: " << buildings.size() << endl;
-	cout << "Total connections: " << connectionCount << "\n" << endl;
-	cout << "--------------------------------------------------------" << endl;
+Building* CampusGraph::GetBuildingByName(const std::string& name) {
+    std::string target = lower(trim(name));
+    for (Building* building : buildings) {
+        if (lower(building->GetName()) == target) return building;
+    }
+    return nullptr;
 }
 
-// Get reachable buildings using BFS
-void CampusGraph::GetReachableBuildings(Building* start) {
-	vector<Building*> visited;
-	vector<int> distances;
-	
-	// Start at start and add it to vectors
-	visited.push_back(start);
-	distances.push_back(0);
-	for (int i = 0; i < visited.size(); i++) {
-		// Check each adjacent of ith building
-		for (int j = 0; j < visited[i]->GetAdjacent().size(); j++) {
-			// Check if visited
-			bool isvisited = false;
-			for (int k = 0; k < visited.size(); k++) {
-				if (visited[k] == visited[i]->GetAdjacent()[j]) {
-					isvisited = true;
-					break;
-				}
-			}
-			if (!isvisited) {
-				// Unvisited; add to vectors
-				visited.push_back(visited[i]->GetAdjacent()[j]);
-				distances.push_back(distances[i]+1);
-			}
-		}
-	}
-	
-	// Display results
-	cout << "\nFrom " << start->GetName() << ":" << endl;
-	for (int i = 0; i < visited.size(); i++) {
-		cout << visited[i]->GetName() << " (distance " << distances[i] << ")" << endl;
-	}
-	cout << "\nReachable: " << visited.size() << " of " << buildings.size() << " buildings\n" << endl;
-	
+const std::vector<Building*>& CampusGraph::getBuildings() const { return buildings; }
+
+std::size_t CampusGraph::getConnectionCount() const { return connectionCount; }
+
+void CampusGraph::DisplayAdjacencyList() const {
+    std::cout << "Adjacency list:" << std::endl;
+    for (Building* building : buildings) {
+        std::cout << building->GetName() << ":";
+        const std::vector<Building*>& neighbors = building->GetAdjacent();
+        if (neighbors.empty()) {
+            std::cout << " (no connections)";
+        } else {
+            for (std::size_t i = 0; i < neighbors.size(); ++i) {
+                std::cout << (i == 0 ? " " : ", ")
+                          << neighbors[i]->GetName();
+            }
+        }
+        std::cout << std::endl;
+    }
 }
 
-// Get shortest path using BFS
-void CampusGraph::GetShortestPath(Building* start, Building* end) {
-	
-	vector<Building*> visited;
-	vector<Building*> path;
-	bool found = false;
-	
-	// Case start = end
-	if (start == end) {
-		path.push_back(start);
-		found = true;
-	}
-	
-	// Start at start and add it to vectors
-	visited.push_back(start);
-	for (int i = 0; i < visited.size() && !found; i++) {
-		// Add ith building to path
-		path.push_back(visited[i]);
-		// Check each adjacent of ith building
-		for (int j = 0; j < visited[i]->GetAdjacent().size(); j++) {
-			// Check if end
-			if (visited[i]->GetAdjacent()[j] == end) {
-				// Ending building, end search
-				path.push_back(visited[i]->GetAdjacent()[j]);
-				found = true;
-				break;
-			}
-			// Check if visited
-			bool isvisited = false;
-			for (int k = 0; k < visited.size(); k++) {
-				if (visited[k] == visited[i]->GetAdjacent()[j]) {
-					isvisited = true;
-					break;
-				}
-			}
-			if (!isvisited) {
-				// Unvisited; add to visited
-				visited.push_back(visited[i]->GetAdjacent()[j]);
-			}
-		}
-	}
-	
-	// Path not found
-	if (!found) {
-		cout << "No path exists\n" << endl;
-		return;
-	}
-	
-	// Display path
-	cout << "\n" << start->GetName() << " to " << end->GetName() << ":" << endl;
-	for (int i = 0; i < path.size(); i++) {
-		cout << path[i]->GetName() << endl;
-	}
-	cout << "Number of connections: " << path.size()-1 << "\n" << endl;
-	
+void CampusGraph::ViewGraphStats() const {
+    std::cout << "Total buildings: " << buildings.size() << std::endl;
+    std::cout << "Total connections: " << connectionCount << std::endl;
+    for (Building* building : buildings) {
+        std::cout << building->GetName() << ": degree "
+                  << building->GetAdjacent().size() << std::endl;
+    }
+}
+
+void CampusGraph::GetReachableBuildings(Building* start) const {
+    if (start == nullptr) return;
+
+    std::queue<Building*> pending;
+    std::vector<Building*> bfsOrder;
+    std::vector<int> distances(buildings.size(), -1);
+    std::vector<bool> visited(buildings.size(), false);
+
+    std::size_t startIndex = 0;
+    for (std::size_t i = 0; i < buildings.size(); ++i) {
+        if (buildings[i] == start) {
+            startIndex = i;
+            break;
+        }
+    }
+
+    pending.push(start);
+    visited[startIndex] = true;
+    distances[startIndex] = 0;
+
+    while (!pending.empty()) {
+        Building* current = pending.front();
+        pending.pop();
+
+        std::size_t currentIndex = 0;
+        for (std::size_t i = 0; i < buildings.size(); ++i) {
+            if (buildings[i] == current) {
+                currentIndex = i;
+                break;
+            }
+        }
+        bfsOrder.push_back(current);
+
+        for (Building* neighbor : current->GetAdjacent()) {
+            for (std::size_t i = 0; i < buildings.size(); ++i) {
+                if (buildings[i] == neighbor && !visited[i]) {
+                    visited[i] = true;
+                    distances[i] = distances[currentIndex] + 1;
+                    pending.push(neighbor);
+                }
+            }
+        }
+    }
+
+    std::cout << "Reachable from " << start->GetName() << ":" << std::endl;
+    for (Building* building : bfsOrder) {
+        for (std::size_t i = 0; i < buildings.size(); ++i) {
+            if (buildings[i] == building) {
+                std::cout << building->GetName() << " (distance "
+                          << distances[i] << ")" << std::endl;
+                break;
+            }
+        }
+    }
+    std::cout << "Reachable: " << bfsOrder.size() << " of "
+              << buildings.size() << " buildings" << std::endl;
 }

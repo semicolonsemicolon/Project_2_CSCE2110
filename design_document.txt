@@ -1,7 +1,61 @@
-Classes:
-The Building class is used to store information about a particular building, including name and adjacent buildings.
+Smart Campus Navigation and Facility Analytics System
+Milestone 1 Design Document
 
-The CampusGraph class is used to store all buildings and represent them as a graph. It can be used to display the adjacency list, find path distances and shortest paths using BFS, and display a connectivity report of the graph.
+1. Facility Hash Table
+The custom hash table uses separate chaining. Each bucket is a pointer to a
+HashNode linked list. The key is the facility ID. The insertion-order vector
+provides stable output for the "view all facilities" operation.
 
-Graph Representation:
-Graphs are represented by an adjacency list. The list displays each building followed by all buildings they are adjacent to. The adjacent buildings are indented to make the list more readable. The adjacency list format works cleanly in the console and provides the most scalability with increased data sizes.
+Custom string hash:
+hash = ((hash * 31) + (unsigned char)character) for every character.
+Bucket index = hash % capacity.
+This is a custom polynomial rolling string hash, not std::hash or unordered_map.
+
+Collision definition:
+Two different keys that map to the same bucket/index are a collision. Duplicate
+keys are detected by searching the bucket chain and are rejected.
+
+Capacity policy:
+The initial capacity is 31. Capacity is increased to the next prime greater than
+twice the old capacity when the load factor reaches 0.75. Rehashing moves every
+node to its new bucket.
+
+Full-table behavior:
+The table has no fixed full-table limit. At load factor 0.75 it rehashes, and
+separate-chained buckets continue to handle any capacity edge cases. The
+insertion operation also rejects duplicate keys.
+
+2. Campus Graph
+Buildings are vertices stored in vector insertion order. Each Building owns a
+vector of pointers to adjacent Building objects. Every accepted connection adds
+both directions, so the graph is undirected. Duplicate and reverse duplicate
+connections are rejected. Duplicate building names are case-insensitive.
+
+The graph display follows building insertion order and each building's neighbor
+insertion order. Counts and degrees use the accepted graph data.
+
+Breadth-First Search uses std::queue, as required, plus visited records and
+distance values. An isolated building produces itself at distance zero and a
+reachable count of one.
+
+3. Department General Tree
+Department nodes contain a name, one parent pointer, and a vector of child
+pointers. This supports an arbitrary number of children. Department loading
+requires the first node to have parent NONE, later parents must be earlier
+accepted nodes, and duplicate names are rejected case-insensitively.
+
+Hierarchy display is depth-indented preorder. Preorder traversal prints every
+department once in node-before-children insertion order.
+
+4. Input and Validation
+The menu is integer-based and has no fixed cap on text field length. Names are
+read with getline. Blank input, text, out-of-range choices, CRLF, whitespace,
+and extra numeric text are handled safely. Files are loaded in required order:
+buildings, connections, facilities, departments.
+
+5. Modules
+main.cpp coordinates loading and menu behavior.
+FacilityRecords.h/cpp defines facility records.
+HashTable.h/cpp implements the custom hash table and facility loading.
+CampusGraph.h/cpp implements buildings, adjacency lists, validation, and BFS.
+DepartmentTree.h/cpp implements department loading and general-tree operations.

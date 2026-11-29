@@ -2,36 +2,35 @@
 #define HASHTABLE_H
 
 #include <vector>
-#include <queue>
-#include <iostream>
-#include <iomanip>
-#include <fstream>
-#include <sstream>
-#include <cctype>
-#include "Facility.h"
-
-using namespace std;
+#include "FacilityRecords.h"
 
 class HashTable {
 private:
     struct HashNode {
-      string key;
-      Facility facility;
+        std::string key;
+        Facility facility;
+        HashNode* next;
     };
 
-    vector <list<HashNode>> table;
-    int capacity;
-    int entries;
-    int hashFunction const;
+    std::vector<HashNode*> table;
+    std::vector<Facility> insertionOrder;
+    std::size_t entries;
+    static std::size_t hashFunction(const std::string& key);
+    static std::size_t nextPrime(std::size_t value);
+    void rehash(std::size_t newCapacity);
 
-    public:
+public:
+    explicit HashTable(std::size_t initialCapacity = 31);
+    ~HashTable();
+    HashTable(const HashTable&) = delete;
+    HashTable& operator=(const HashTable&) = delete;
 
-    bool insert(const string); 
-    bool search(const string) const;
-
-    int getCapacity() const;
-    int getEntries() const;
-
+    bool insert(const Facility& facility);
+    bool search(const std::string& id, Facility& result) const;
+    void displayAll() const;
+    void loadFromFile(const std::string& filename, const std::vector<std::string>& buildingNames);
+    std::size_t getCapacity() const;
+    std::size_t getEntries() const;
 };
 
 #endif
