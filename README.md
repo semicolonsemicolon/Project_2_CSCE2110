@@ -105,7 +105,8 @@ references, and invalid identifiers are rejected safely.
 7. Search department
 8. Display department hierarchy
 9. Run preorder traversal
-10. Exit
+10. Run postorder traversal
+11. Exit
 
 ### Input Files
 

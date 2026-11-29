@@ -84,16 +84,17 @@ int main(int argc, char* argv[]) {
         std::cout << "7. Search department" << std::endl;
         std::cout << "8. Display department hierarchy" << std::endl;
         std::cout << "9. Run preorder traversal" << std::endl;
-        std::cout << "10. Exit" << std::endl;
-        std::cout << "Enter option (1-10): ";
+        std::cout << "10. Run postorder traversal" << std::endl;
+        std::cout << "11. Exit" << std::endl;
+        std::cout << "Enter option (1-11): ";
 
         int choice = 0;
         if (!readChoice(choice)) {
-            std::cout << "Invalid input. Enter a number from 1 to 10." << std::endl;
+            std::cout << "Invalid input. Enter a number from 1 to 11." << std::endl;
             continue;
         }
-        if (choice < 1 || choice > 10) {
-            std::cout << "Invalid input. Enter a number from 1 to 10." << std::endl;
+        if (choice < 1 || choice > 11) {
+            std::cout << "Invalid input. Enter a number from 1 to 11." << std::endl;
             continue;
         }
 
@@ -160,6 +161,8 @@ int main(int argc, char* argv[]) {
         } else if (choice == 9) {
             departments.DisplayPreorder();
         } else if (choice == 10) {
+            departments.DisplayPostorder();
+        } else if (choice == 11) {
             running = false;
         }
     }
