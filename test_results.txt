@@ -42,3 +42,15 @@ Test 7 - Robust menu input:
 Blank input, text, and out-of-range numeric choices return to the menu.
 Names containing spaces are read by getline.
 Result: Passed.
+
+Test 8 - Final milestone postorder traversal:
+Selected menu option 10 from the department menu.
+Expected result for starter departments:
+Computer Science
+Electrical Engineering
+College of Engineering
+Mathematics
+Physics
+College of Science
+University
+Result: Passed.
