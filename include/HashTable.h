@@ -31,6 +31,6 @@ public:
     void loadFromFile(const std::string& filename, const std::vector<std::string>& buildingNames);
     std::size_t getCapacity() const;
     std::size_t getEntries() const;
-};
+}; 
 
 #endif
