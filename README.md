@@ -77,6 +77,36 @@ Run on Linux or macOS:
 
 Place the four required assignment input files in the `data/` folder before running the program.
 
+An alternate data directory can be supplied with `-d` or `--datadir`:
+
+```powershell
+.\project2.exe -d testdata
+```
+
+The required files are loaded in this order:
+
+1. `buildings.txt`
+2. `connections.txt`
+3. `facilities.txt`
+4. `departments.txt`
+
+Each file prints a load summary containing the accepted and rejected record
+counts. Malformed records, comments, blanks, duplicate records, unknown
+references, and invalid identifiers are rejected safely.
+
+### Milestone 1 Menu
+
+1. View all facilities
+2. Search facility by ID
+3. View campus graph
+4. Display graph counts and degrees
+5. Find reachable buildings with BFS
+6. Add department
+7. Search department
+8. Display department hierarchy
+9. Run preorder traversal
+10. Exit
+
 ### Input Files
 
 The program reads four assignment-provided input files containing facilities, buildings, connections, and departments. Invalid records should be skipped with a warning.
