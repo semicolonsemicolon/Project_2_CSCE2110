@@ -24,6 +24,7 @@ private:
     void DeleteTree(Department* node);
     void PrintTree(Department* node, int depth) const;
     void PrintPreorder(Department* node) const;
+    void PrintPostorder(Department* node) const;
 
 public:
     DepartmentTree();
@@ -44,6 +45,8 @@ public:
     void DisplayHierarchy() const;
     // Display the unindented preorder traversal.
     void DisplayPreorder() const;
+    // Display the unindented postorder traversal.
+    void DisplayPostorder() const;
 };
  
 #endif
