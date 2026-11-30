@@ -252,23 +252,3 @@ void DepartmentTree::DisplayPreorder() const {
     }
     PrintPreorder(root);
 }
-
-// Print each child subtree first, then print the current department.
-void DepartmentTree::PrintPostorder(Department* node) const {
-    if (node == nullptr) {
-        return;
-    }
-    for (Department* child : node->children) {
-        PrintPostorder(child);
-    }
-    cout << node->name << endl;
-}
-
-// Display the postorder sequence or an empty-tree message.
-void DepartmentTree::DisplayPostorder() const {
-    if (IsEmpty()) {
-        cout << "Department tree is empty." << endl;
-        return;
-    }
-    PrintPostorder(root);
-}
