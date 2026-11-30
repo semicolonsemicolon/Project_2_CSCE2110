@@ -4,28 +4,25 @@
 
 using namespace std;
 
-Facility::Facility() {}
+Facility::Facility(string facilityId,string facilityName,string buildingName,string facilityCategory)
+    : name(facilityName),
+      id(facilityId),
+      building(buildingName),
+      category(facilityCategory) {}
 
-Facility::Facility(const std::string& facilityId,
-                   const std::string& facilityName,
-                   const std::string& buildingName,
-                   const std::string& facilityCategory)
-    : id(facilityId), name(facilityName),
-      building(buildingName), category(facilityCategory) {}
-
-std::string Facility::getID() const {
+string Facility::getID() const {
     return id;
 }
 
-std::string Facility::getName() const {
+string Facility::getName() const {
     return name;
 }
 
-std::string Facility::getBuilding() const {
+string Facility::getBuilding() const {
     return building;
 }
 
-std::string Facility::getCategory() const {
+string Facility::getCategory() const {
     return category;
 }
 

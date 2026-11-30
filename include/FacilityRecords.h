@@ -1,27 +1,33 @@
-#ifndef FACILITY_RECORDS_H
-#define FACILITY_RECORDS_H
+#ifndef FACILITY_RECORDS
+#define FACILITY_RECORDS
 
-#include <string>
+#include <vector>
+#include <queue>
+#include <iostream>
+#include <iomanip>
+#include <fstream>
+#include <sstream>
+#include <cctype>
+
+using namespace std;
 
 class Facility {
 private:
-    std::string id;
-    std::string name;
-    std::string building;
-    std::string category;
+  string name;
+  string id;
+  string building;
+  string category;
 
 public:
-    Facility();
-    Facility(const std::string& id,
-             const std::string& name,
-             const std::string& building,
-             const std::string& category);
+  Facility(string i, string n, string b, string c);
 
-    std::string getID() const;
-    std::string getName() const;
-    std::string getBuilding() const;
-    std::string getCategory() const;
-    void display() const;
+string getName() const;
+string getID () const;
+string getBuilding () const;
+string getCategory() const;
+
+void display() const;
+
 };
 
 #endif
