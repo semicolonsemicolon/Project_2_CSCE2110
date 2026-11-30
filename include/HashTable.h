@@ -1,36 +1,47 @@
 #ifndef HASHTABLE_H
 #define HASHTABLE_H
 
+#include <list>
 #include <vector>
+#include <string>
 #include "FacilityRecords.h"
+
+using namespace std;
+
+class CampusGraph;
 
 class HashTable {
 private:
     struct HashNode {
-        std::string key;
-        Facility facility;
-        HashNode* next;
+      string key;
+      int facilityIndex;
     };
 
-    std::vector<HashNode*> table;
-    std::vector<Facility> insertionOrder;
-    std::size_t entries;
-    static std::size_t hashFunction(const std::string& key);
-    static std::size_t nextPrime(std::size_t value);
-    void rehash(std::size_t newCapacity);
+    vector<list<HashNode> > table;
+    vector<Facility> facilities;
+    int capacity;
+    int entries;
+    int collisions;
+
+    int hashFunction(const string& key) const;
 
 public:
-    explicit HashTable(std::size_t initialCapacity = 31);
-    ~HashTable();
-    HashTable(const HashTable&) = delete;
-    HashTable& operator=(const HashTable&) = delete;
+    HashTable();
 
-    bool insert(const Facility& facility);
-    bool search(const std::string& id, Facility& result) const;
-    void displayAll() const;
-    void loadFromFile(const std::string& filename, const std::vector<std::string>& buildingNames);
-    std::size_t getCapacity() const;
-    std::size_t getEntries() const;
-}; 
+    bool Insert(const Facility& facility);
+    bool Search(const string& id, Facility& facility) const;
+    void LoadFromFile(const string& filename);
+    void LoadFromFile(const string& filename, CampusGraph& campusGraph);
+    void DisplayAll() const;
+    void SearchByName(const string& name) const;
+    void SearchByCategory(const string& category) const;
+    void CategoryReport() const;
+    void DisplayDiagnostics() const;
+
+    int getCapacity() const;
+    int getEntries() const;
+    int getCollisions() const;
+    const vector<Facility>& GetFacilities() const;
+};
 
 #endif
